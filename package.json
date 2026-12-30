@@ -1,4 +1,14 @@
 {
+  "name": "medcare-hospital",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:frontend": "npm --prefix frontend ci",
+    "install:backend": "npm --prefix backend ci",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "test": "npm --prefix backend test"
+  },
   "dependencies": {
     "@neon/config": "^1.20.2",
     "@neon/env": "^2.2.3"

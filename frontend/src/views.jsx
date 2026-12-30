@@ -409,18 +409,41 @@ export function Documents({ user, refresh }) {
 export function Reviews({ user, refresh }) {
   const { data, error } = useApiData("/reviews", refresh);
   const [appointments, setAppointments] = useState([]);
-  const action = useSubmit(refresh, () => {});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (user.role === "patient") apiRequest("/appointments").then(result =>
       setAppointments((result.appointments || []).filter(item => item.status === "completed"))).catch(() => {});
   }, [user.role, refresh]);
+  const submitReview = async event => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    setFailed(false);
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    try {
+      const result = await apiRequest("/reviews", {
+        method: "POST",
+        body: {
+          appointment_id: values.get("appointment_id"),
+          rating: Number(values.get("rating")),
+          comment: values.get("comment")
+        }
+      });
+      setMessage(result.message || "Review submitted.");
+      form.reset();
+      refresh();
+    } catch (reason) {
+      setFailed(true);
+      setMessage(reason.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   return <Panel title="Doctor Reviews and Ratings">
-    {user.role === "patient" && <form className="form-grid" onSubmit={event => action.submit(event, () => {
-      const form = new FormData(event.currentTarget);
-      return apiRequest("/reviews", { method: "POST", body: {
-        appointment_id: form.get("appointment_id"), rating: Number(form.get("rating")), comment: form.get("comment")
-      } });
-    })}>
+    {user.role === "patient" && <form className="form-grid" onSubmit={submitReview}>
       <label>Completed Appointment<select name="appointment_id" required defaultValue="">
         <option value="">Select completed appointment</option>{appointments.map(item =>
           <option key={item.id} value={item.id}>{item.doctor_name} — {formatDate(item.date)}</option>)}
@@ -428,7 +451,8 @@ export function Reviews({ user, refresh }) {
       <label>Rating<select name="rating" defaultValue="5">{[5, 4, 3, 2, 1].map(value =>
         <option key={value} value={value}>{value} - {["", "Poor", "Fair", "Good", "Very Good", "Excellent"][value]}</option>)}</select></label>
       <label className="full-span">Comment<textarea name="comment" maxLength="1000" placeholder="Share your experience" /></label>
-      <button className="primary-btn">Submit Review</button>{action.view}
+      <button className="primary-btn" disabled={busy}>{busy ? "Submitting..." : "Submit Review"}</button>
+      <Message error={failed}>{message}</Message>
     </form>}
     {error ? <Message error>{error}</Message> : (data?.reviews || []).length
       ? data.reviews.map(item => <article className="notification-item" key={item.id}>
@@ -439,19 +463,41 @@ export function Reviews({ user, refresh }) {
 }
 
 export function Support({ user, refresh }) {
-  const action = useSubmit(refresh);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+  const submitSupport = async event => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    setFailed(false);
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    try {
+      const result = await apiRequest("/support", {
+        method: "POST",
+        body: Object.fromEntries(values.entries())
+      });
+      setMessage(result.message || "Message sent.");
+      form.reset();
+      refresh();
+    } catch (reason) {
+      setFailed(true);
+      setMessage(reason.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   return <Panel title="Contact Support">
-    <form className="form-grid" onSubmit={event => action.submit(event, () => {
-      const form = new FormData(event.currentTarget);
-      return apiRequest("/support", { method: "POST", body: Object.fromEntries(form.entries()) });
-    })}>
+    <form className="form-grid" onSubmit={submitSupport}>
       {user.role === "guest" && <>
         <label>Your Name<input name="name" required /></label>
         <label>Email<input name="email" type="email" required /></label>
       </>}
       <label>Subject<input name="subject" required maxLength="200" /></label>
       <label className="full-span">Message<textarea name="message" required maxLength="3000" /></label>
-      <button className="primary-btn">Send Message</button>{action.view}
+      <button className="primary-btn" disabled={busy}>{busy ? "Sending..." : "Send Message"}</button>
+      <Message error={failed}>{message}</Message>
     </form>
   </Panel>;
 }

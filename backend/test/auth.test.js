@@ -232,6 +232,179 @@ test("the same doctor slot cannot be booked twice", async t => {
   );
 });
 
+test("admin can deactivate a patient and the patient is blocked at login", async t => {
+  const backend = await createTestServer();
+  t.after(() => backend.close());
+
+  const email = "deactivate-test@example.test";
+  const registration = await backend.request("/api/register", {
+    method: "POST",
+    body: {
+      name: "Deactivate Test Patient",
+      email,
+      dob: "2000-01-01",
+      password: "PatientPass123"
+    }
+  });
+  assert.equal(registration.status, 201);
+
+  const patient = backend.store.data.users.find(user => user.email === email);
+  backend.store.add("users", {
+    name: "Deactivate Test Admin",
+    email: "deactivate-admin@example.test",
+    username: "deactivate-admin",
+    role: "admin",
+    active: true,
+    password_hash: backend.context.generatePasswordHash("AdminPass123")
+  });
+  await backend.store.save();
+
+  const adminLogin = await backend.request("/api/login", {
+    method: "POST",
+    body: {
+      username: "deactivate-admin",
+      password: "AdminPass123",
+      role: "admin"
+    }
+  });
+  assert.equal(adminLogin.status, 200);
+
+  const deactivation = await backend.request(`/api/admin/patients/${patient.id}`, {
+    method: "DELETE"
+  });
+  assert.equal(deactivation.status, 200);
+  assert.equal(patient.active, false);
+
+  const patientLogin = await backend.request("/api/login", {
+    method: "POST",
+    body: { username: email, password: "PatientPass123", role: "patient" }
+  });
+  assert.equal(patientLogin.status, 401);
+});
+
+test("patient can submit one review for a completed appointment", async t => {
+  const backend = await createTestServer();
+  t.after(() => backend.close());
+
+  const doctor = backend.store.add("users", {
+    name: "Review Test Doctor",
+    email: "review-doctor@example.test",
+    username: "review-doctor",
+    role: "doctor",
+    active: true,
+    password_hash: backend.context.generatePasswordHash("DoctorPass123")
+  });
+  const patient = backend.store.add("users", {
+    name: "Review Test Patient",
+    email: "review-patient@example.test",
+    username: "review-patient",
+    role: "patient",
+    active: true,
+    password_hash: backend.context.generatePasswordHash("PatientPass123")
+  });
+  const appointment = backend.store.add("appointments", {
+    patient_id: patient.id,
+    doctor_id: doctor.id,
+    appointment_date: "2026-01-01",
+    appointment_time: "09:00",
+    status: "completed",
+    reason: "Review test",
+    fee: 100,
+    created_at: "2026-01-01T09:00:00"
+  });
+  await backend.store.save();
+
+  const login = await backend.request("/api/login", {
+    method: "POST",
+    body: {
+      username: patient.email,
+      password: "PatientPass123",
+      role: "patient"
+    }
+  });
+  assert.equal(login.status, 200);
+
+  const review = await backend.request("/api/reviews", {
+    method: "POST",
+    body: {
+      appointment_id: appointment.id,
+      rating: 5,
+      comment: "Excellent care"
+    }
+  });
+  assert.equal(review.status, 201);
+  assert.equal(backend.store.data.reviews[0].comment, "Excellent care");
+
+  const duplicate = await backend.request("/api/reviews", {
+    method: "POST",
+    body: {
+      appointment_id: appointment.id,
+      rating: 4,
+      comment: "Duplicate"
+    }
+  });
+  assert.equal(duplicate.status, 409);
+});
+
+test("admin can schedule an interview and receive the generated letter", async t => {
+  const backend = await createTestServer();
+  t.after(() => backend.close());
+
+  backend.store.add("users", {
+    name: "Interview Test Admin",
+    email: "interview-admin@example.test",
+    username: "interview-admin",
+    role: "admin",
+    active: true,
+    password_hash: backend.context.generatePasswordHash("AdminPass123")
+  });
+  const application = backend.store.add("doctor_applications", {
+    name: "Interview Doctor",
+    email: "interview-doctor@example.test",
+    specialization: "Cardiology",
+    qualifications: "MBBS",
+    experience_years: 5,
+    license_no: "TEST-123",
+    status: "pending",
+    days: [0, 1, 2, 3, 4],
+    start_time: "09:00",
+    end_time: "14:00"
+  });
+  await backend.store.save();
+
+  const login = await backend.request("/api/login", {
+    method: "POST",
+    body: {
+      username: "interview-admin",
+      password: "AdminPass123",
+      role: "admin"
+    }
+  });
+  assert.equal(login.status, 200);
+
+  const future = new Date();
+  future.setDate(future.getDate() + 2);
+  const date = [
+    future.getFullYear(),
+    String(future.getMonth() + 1).padStart(2, "0"),
+    String(future.getDate()).padStart(2, "0")
+  ].join("-");
+  const response = await backend.request(`/api/admin/applications/${application.id}/interview`, {
+    method: "POST",
+    body: {
+      date,
+      time: "10:00",
+      note: "Interview test"
+    }
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(application.status, "interview");
+  assert.equal(application.interview_email_sent, false);
+  assert.match(result.letter, /INTERVIEW DETAILS/);
+  assert.match(result.message, /email could NOT be sent/i);
+});
+
 test("doctor reset targets the selected role when an email is shared", async t => {
   const backend = await createTestServer();
   t.after(() => backend.close());

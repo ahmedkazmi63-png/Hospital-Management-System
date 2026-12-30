@@ -44,7 +44,7 @@ export function createApp(ctx, options = {}) {
   const app = express();
   const projectRoot = options.projectRoot || process.cwd();
   const staticRoot = path.join(projectRoot, "static");
-  const distRoot = path.join(staticRoot, "dist");
+  const distRoot = options.distRoot || path.join(projectRoot, "frontend", "dist");
   const secretKey = options.secretKey || process.env.SECRET_KEY || "CHANGE-ME-before-deployment";
 
   app.disable("x-powered-by");

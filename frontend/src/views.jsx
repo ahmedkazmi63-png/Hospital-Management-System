@@ -464,6 +464,18 @@ export function Applications({ refresh }) {
   const [credentials, setCredentials] = useState(null);
   const items = (data?.applications || []).filter(item => filter === "all" || item.status === filter);
   const action = useSubmit(refresh, result => setLetter(result), false);
+  const sendInterview = async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const result = await action.submit(event, () => {
+      const values = new FormData(form);
+      return apiRequest(`/admin/applications/${interview.id}/interview`, {
+        method: "POST",
+        body: Object.fromEntries(values.entries())
+      });
+    });
+    if (result) setInterview(null);
+  };
   const approve = async id => {
     if (!window.confirm("Approve this doctor application and create an account?")) return;
     try { setCredentials(await apiRequest(`/admin/applications/${id}/approve`, { method: "POST", body: {} })); refresh(); }
@@ -497,10 +509,7 @@ export function Applications({ refresh }) {
       </article>) : <Empty>No applications found.</Empty>}
     {interview && <Modal title="Call for Interview" onClose={() => setInterview(null)}>
       <p>Applicant: {interview.name} ({interview.email})</p>
-      <form className="form-grid" onSubmit={event => action.submit(event, () => {
-        const form = new FormData(event.currentTarget);
-        return apiRequest(`/admin/applications/${interview.id}/interview`, { method: "POST", body: Object.fromEntries(form.entries()) });
-      }).then(result => { if (result) setInterview(null); })}>
+      <form className="form-grid" onSubmit={sendInterview}>
         <label>Interview Date<input name="date" type="date" min={todayISO()} required defaultValue={interview.interview_date || ""} /></label>
         <label>Interview Time<input name="time" type="time" required defaultValue={interview.interview_time || "10:00"} /></label>
         <label className="full-span">Additional Note<textarea name="note" maxLength="500" /></label>

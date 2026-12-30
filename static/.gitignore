@@ -1,0 +1,14 @@
+@"
+.env
+__pycache__/
+*.pyc
+*.bak*
+data.json
+data-backup.json
+templates/data.json
+hospital.db
+instance/
+private_uploads/
+patch_app_mongo.py
+test_mongo.py
+"@ | Set-Content -Encoding ascii .gitignore

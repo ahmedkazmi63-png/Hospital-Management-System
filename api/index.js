@@ -33,6 +33,9 @@ async function getApplication() {
 }
 
 export default async function handler(request, response) {
+  if (request.url?.startsWith("/api/health")) {
+    request.url = request.url.replace(/^\/api\/health/, "/health");
+  }
   const app = await getApplication();
   return app(request, response);
 }

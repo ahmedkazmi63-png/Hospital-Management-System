@@ -48,6 +48,7 @@ export function createApp(ctx, options = {}) {
   const secretKey = options.secretKey || process.env.SECRET_KEY || "CHANGE-ME-before-deployment";
 
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.use(cookieSession({
     name: "session",
     keys: [secretKey],
@@ -55,6 +56,7 @@ export function createApp(ctx, options = {}) {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.COOKIE_SECURE === "1",
+    proxy: process.env.COOKIE_SECURE === "1",
     path: "/"
   }));
   app.use(express.json({ limit: "10mb" }));

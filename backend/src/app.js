@@ -59,8 +59,10 @@ export function createApp(ctx, options = {}) {
     proxy: process.env.COOKIE_SECURE === "1",
     path: "/"
   }));
-  app.use(express.json({ limit: "10mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+  if (!options.skipBodyParser) {
+    app.use(express.json({ limit: "10mb" }));
+    app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+  }
   app.use((req, _res, next) => {
     req.user = ctx.currentUser(req);
     next();

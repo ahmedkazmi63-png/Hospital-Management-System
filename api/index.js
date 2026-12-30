@@ -25,7 +25,7 @@ async function getApplication() {
       const store = await new DataStore(adapter).load();
       const context = createContext(store, adapter);
       await initializeData(context, projectRoot);
-      application = createApp(context, { projectRoot });
+      application = createApp(context, { projectRoot, skipBodyParser: true });
       return application;
     })();
   }

@@ -299,7 +299,7 @@ export function registerClinicalRoutes(router, ctx) {
         ctx.getAvailableSlots(doctorId, requestedDate).map((slot) => slot.time),
       );
       if (!slots.has(requestedTime)) {
-        return ctx.fail(res, "That time slot is no longer available. Please choose another.", 409);
+        return ctx.fail(res, "This appointment slot is already booked. Please choose another slot.", 409);
       }
 
       if (

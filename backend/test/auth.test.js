@@ -162,6 +162,76 @@ test("unsafe requests require the session CSRF token", async t => {
   assert.match((await response.json()).error, /session expired|cookies are blocked/i);
 });
 
+test("the same doctor slot cannot be booked twice", async t => {
+  const backend = await createTestServer();
+  t.after(() => backend.close());
+
+  const doctor = backend.store.add("users", {
+    name: "Slot Test Doctor",
+    email: "slot-doctor@example.test",
+    username: "slot-doctor",
+    role: "doctor",
+    active: true,
+    password_hash: backend.context.generatePasswordHash("DoctorPass123"),
+    fee: 100,
+  });
+  const future = new Date();
+  future.setDate(future.getDate() + 1);
+  const date = [
+    future.getFullYear(),
+    String(future.getMonth() + 1).padStart(2, "0"),
+    String(future.getDate()).padStart(2, "0"),
+  ].join("-");
+  backend.store.add("schedules", {
+    doctor_id: doctor.id,
+    weekday: (future.getDay() + 6) % 7,
+    start_time: "09:00",
+    end_time: "10:00",
+    slot_minutes: 30,
+    active: true,
+  });
+
+  const patientEmail = "slot-patient@example.test";
+  const registration = await backend.request("/api/register", {
+    method: "POST",
+    body: {
+      name: "Slot Test Patient",
+      email: patientEmail,
+      dob: "2000-01-01",
+      password: "PatientPass123",
+    },
+  });
+  assert.equal(registration.status, 201);
+  const login = await backend.request("/api/login", {
+    method: "POST",
+    body: { username: patientEmail, password: "PatientPass123" },
+  });
+  assert.equal(login.status, 200);
+
+  const booking = {
+    doctor_id: doctor.id,
+    date,
+    time: "09:00",
+    reason: "Duplicate-slot test",
+  };
+  const [first, second] = await Promise.all([
+    backend.request("/api/appointments", { method: "POST", body: booking }),
+    backend.request("/api/appointments", { method: "POST", body: booking }),
+  ]);
+  assert.equal(first.status, 201, await first.clone().text());
+  assert.equal(second.status, 409);
+  assert.match((await second.json()).error, /already booked/i);
+  assert.equal(
+    backend.store.data.appointments.filter(
+      (appointment) =>
+        appointment.doctor_id === doctor.id &&
+        appointment.appointment_date === date &&
+        appointment.appointment_time === "09:00",
+    ).length,
+    1,
+  );
+});
+
 test("doctor reset targets the selected role when an email is shared", async t => {
   const backend = await createTestServer();
   t.after(() => backend.close());

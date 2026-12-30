@@ -462,19 +462,32 @@ export function Applications({ refresh }) {
   const [interview, setInterview] = useState(null);
   const [letter, setLetter] = useState(null);
   const [credentials, setCredentials] = useState(null);
+  const [interviewBusy, setInterviewBusy] = useState(false);
+  const [interviewMessage, setInterviewMessage] = useState("");
+  const [interviewError, setInterviewError] = useState(false);
   const items = (data?.applications || []).filter(item => filter === "all" || item.status === filter);
   const action = useSubmit(refresh, result => setLetter(result), false);
   const sendInterview = async event => {
     event.preventDefault();
     const form = event.currentTarget;
-    const result = await action.submit(event, () => {
+    setInterviewBusy(true);
+    setInterviewMessage("");
+    setInterviewError(false);
+    try {
       const values = new FormData(form);
-      return apiRequest(`/admin/applications/${interview.id}/interview`, {
+      const result = await apiRequest(`/admin/applications/${interview.id}/interview`, {
         method: "POST",
         body: Object.fromEntries(values.entries())
       });
-    });
-    if (result) setInterview(null);
+      setLetter(result);
+      setInterview(null);
+      refresh();
+    } catch (reason) {
+      setInterviewError(true);
+      setInterviewMessage(reason.message);
+    } finally {
+      setInterviewBusy(false);
+    }
   };
   const approve = async id => {
     if (!window.confirm("Approve this doctor application and create an account?")) return;
@@ -513,7 +526,10 @@ export function Applications({ refresh }) {
         <label>Interview Date<input name="date" type="date" min={todayISO()} required defaultValue={interview.interview_date || ""} /></label>
         <label>Interview Time<input name="time" type="time" required defaultValue={interview.interview_time || "10:00"} /></label>
         <label className="full-span">Additional Note<textarea name="note" maxLength="500" /></label>
-        <button className="primary-btn full-span" disabled={action.busy}>Send Interview Letter</button>{action.view}
+        <button className="primary-btn full-span" disabled={interviewBusy}>
+          {interviewBusy ? "Sending..." : "Send Interview Letter"}
+        </button>
+        {interviewMessage && <Message error={interviewError}>{interviewMessage}</Message>}
       </form>
     </Modal>}
     {letter && <Modal title="Interview Letter" wide onClose={() => setLetter(null)}>

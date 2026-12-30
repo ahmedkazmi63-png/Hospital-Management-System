@@ -809,7 +809,7 @@ export function registerAdminRoutes(router, ctx) {
       });
       await ctx.recordActivity(req, "Support request submitted");
       await store.save();
-      const supportEmail = process.env.SUPPORT_EMAIL;
+      const supportEmail = process.env.SUPPORT_EMAIL || process.env.ADMIN_EMAIL;
       if (supportEmail) {
         await ctx.sendEmail(
           supportEmail,
@@ -817,6 +817,11 @@ export function registerAdminRoutes(router, ctx) {
           `From: ${name} <${email}>\n\n${message}`,
         );
       }
+      await ctx.sendEmail(
+        email,
+        "MedCare support request received",
+        `Hello ${name},\n\nYour support request has been received.\n\nSubject: ${subject}\n\n${message}\n\nThe MedCare team will review it and contact you if follow-up is needed.`,
+      );
       return res.status(201).json({
         message: "Your support request has been submitted.",
       });

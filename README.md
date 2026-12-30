@@ -218,6 +218,7 @@ Optional application settings include:
 | `COOKIE_SECURE` | Set to `1` when serving the app over HTTPS. |
 | `PUBLIC_BASE_URL` | Browser-visible base URL used in password-reset links. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Optional email delivery configuration. |
+| `SUPPORT_EMAIL`, `ADMIN_EMAIL` | Administrator destinations for support requests and appointment notifications. |
 | `ADMIN_USERNAME`, `ADMIN_INITIAL_PASSWORD` | Configure the initial administrator account. |
 | `SEED_DOCTOR_PASSWORD`, `SEED_EXTRA_PASSWORD` | Set credentials for generated demo doctors. |
 | `RESET_ADMIN_PASSWORD` | Set to `1` to apply `ADMIN_INITIAL_PASSWORD` to an existing administrator on startup. |
@@ -225,6 +226,21 @@ Optional application settings include:
 Set administrator and seed passwords before the first startup of a fresh
 database. Do not rely on development fallback credentials for a deployed
 system.
+
+For email notifications to work, configure working SMTP credentials and set
+`MAIL_FROM` to an address accepted by the SMTP provider. The application sends:
+
+- a confirmation email to the patient and an appointment notification to the
+  doctor when an appointment is booked;
+- an appointment notification to `ADMIN_EMAIL` (or `SUPPORT_EMAIL` if
+  `ADMIN_EMAIL` is not set);
+- the support/comment message to `SUPPORT_EMAIL` (or `ADMIN_EMAIL` if
+  `SUPPORT_EMAIL` is not set);
+- a confirmation email to the person who submitted a support/comment request.
+
+Appointment booking requires a registered patient, an active doctor, a future
+date, and an available time slot. The submitted appointment is saved in
+PostgreSQL and appears in the patient's and doctor's appointment views.
 
 ### 4. Start the backend
 

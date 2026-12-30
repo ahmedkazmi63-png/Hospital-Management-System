@@ -347,6 +347,12 @@ export function registerClinicalRoutes(router, ctx) {
         "MedCare appointment confirmed",
         `Your appointment with Dr. ${doctor.name} on ${requestedDate} at ${requestedTime} is confirmed.`,
       );
+      const adminEmail = process.env.ADMIN_EMAIL || process.env.SUPPORT_EMAIL;
+      await sendEmail(
+        adminEmail,
+        "New MedCare appointment booked",
+        `A new appointment has been booked.\n\nPatient: ${user.name} <${user.email}>\nDoctor: Dr. ${doctor.name} <${doctor.email}>\nDate: ${requestedDate}\nTime: ${requestedTime}\nReason: ${reason || "Not provided"}\nAppointment ID: ${appointment.id}`,
+      );
 
       return res.status(201).json({
         message: "Appointment booked and confirmed.",

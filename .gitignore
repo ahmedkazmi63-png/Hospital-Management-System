@@ -9,3 +9,5 @@ data.json
 data-backup.json
 private_uploads/
 templates/data.json
+.neon
+node_modules/

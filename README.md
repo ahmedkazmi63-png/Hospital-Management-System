@@ -289,21 +289,6 @@ Additional utility endpoints:
 Role checks protect patient, doctor, and administrator operations. The
 frontend obtains a CSRF token before sending requests that modify data.
 
-## What changed in this project
-
-- Replaced the Python/Flask backend with an Express application using Node.js
-  ES modules.
-- Replaced MongoDB persistence with PostgreSQL via the `pg` Node package.
-- Kept the React frontend and existing API behavior.
-- Stored each record category in a PostgreSQL table and moved uploaded files to
-  PostgreSQL `BYTEA` storage.
-- Kept password reset links in the backend terminal for development and made
-  SMTP settings available for email delivery.
-- Removed the chatbot/triage feature as previously requested.
-
-Existing records in MongoDB are **not automatically migrated** to PostgreSQL.
-The old MongoDB database is not used by the current backend.
-
 ## Security notes
 
 - Never commit `.env`, real passwords, database connection strings, reset links,
